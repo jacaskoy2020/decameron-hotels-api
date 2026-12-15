@@ -1,0 +1,220 @@
+openapi: 3.0.3
+info:
+  title: Hoteles Decameron de Colombia — API RESTful
+  version: 1.0.0
+  description: |
+    API RESTful desacoplada para la gestión de hoteles y asignación de tipos de habitación
+    y acomodaciones de **Hoteles Decameron de Colombia**.
+
+    ### Reglas de negocio principales
+    - No se permiten hoteles repetidos por **Nombre** ni por **NIT** (insensible a mayúsculas/espacios).
+    - Matriz estricta **Tipo de Habitación → Acomodaciones**:
+      - **ESTÁNDAR:** Sencilla, Doble
+      - **JUNIOR:** Triple, Cuádruple
+      - **SUITE:** Sencilla, Doble, Triple
+    - No se permiten combinaciones repetidas `(hotel, tipo, acomodación)`.
+    - La suma de habitaciones configuradas nunca supera el máximo del hotel (`max_rooms`).
+servers:
+  - url: /api/v1
+    description: Servidor actual (Local DDEV o Producción Render)
+tags:
+  - name: Salud
+  - name: Catálogos
+  - name: Hoteles
+  - name: Habitaciones
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      summary: Verifica el estado de la API y conexión con PostgreSQL
+      responses:
+        '200':
+          description: Servicio operativo
+  /catalogs:
+    get:
+      tags: [Catálogos]
+      summary: Lista ciudades, tipos de habitación y matriz de acomodaciones permitidas (solo lectura)
+      responses:
+        '200':
+          description: Catálogos maestros
+  /hotels:
+    get:
+      tags: [Hoteles]
+      summary: Lista hoteles con ocupación configurada y disponible
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Filtro opcional por nombre, NIT o ciudad
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Listado de hoteles
+    post:
+      tags: [Hoteles]
+      summary: Registra un nuevo hotel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HotelInput'
+            example:
+              name: DECAMERON CARTAGENA
+              address: CALLE 23 58-25
+              city_id: 1
+              nit: 12345678-9
+              max_rooms: 42
+      responses:
+        '201':
+          description: Hotel creado
+        '422':
+          description: Error de validación (datos faltantes o Nombre/NIT duplicado)
+  /hotels/{hotel}:
+    get:
+      tags: [Hoteles]
+      summary: Obtiene el detalle de un hotel y sus habitaciones configuradas
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      responses:
+        '200':
+          description: Detalle del hotel
+        '404':
+          description: Hotel no encontrado
+    put:
+      tags: [Hoteles]
+      summary: Actualiza datos y capacidad máxima de un hotel
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HotelInput'
+      responses:
+        '200':
+          description: Hotel actualizado
+        '404':
+          description: Hotel no encontrado
+        '422':
+          description: Nombre/NIT duplicado o max_rooms menor a las habitaciones ya asignadas
+    delete:
+      tags: [Hoteles]
+      summary: Elimina un hotel y sus configuraciones de habitación en cascada
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      responses:
+        '204':
+          description: Hotel eliminado
+        '404':
+          description: Hotel no encontrado
+  /hotels/{hotel}/rooms:
+    get:
+      tags: [Habitaciones]
+      summary: Lista habitaciones configuradas de un hotel con totales de ocupación
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      responses:
+        '200':
+          description: Lista de configuraciones y meta de capacidad
+        '404':
+          description: Hotel no encontrado
+    post:
+      tags: [Habitaciones]
+      summary: Asigna una configuración (tipo + acomodación + cantidad) a un hotel
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HotelRoomInput'
+            example:
+              room_type_id: 1
+              accommodation_id: 1
+              quantity: 25
+      responses:
+        '201':
+          description: Configuración creada
+        '404':
+          description: Hotel no encontrado
+        '422':
+          description: Combinación inválida, duplicada o supera el máximo del hotel
+  /hotels/{hotel}/rooms/{room}:
+    put:
+      tags: [Habitaciones]
+      summary: Actualiza una configuración de habitación existente
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+        - $ref: '#/components/parameters/RoomId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HotelRoomInput'
+      responses:
+        '200':
+          description: Configuración actualizada
+        '404':
+          description: Hotel o configuración no encontrada
+        '422':
+          description: Regla de negocio violada
+    delete:
+      tags: [Habitaciones]
+      summary: Elimina una configuración de habitación liberando cupo
+      parameters:
+        - $ref: '#/components/parameters/HotelId'
+        - $ref: '#/components/parameters/RoomId'
+      responses:
+        '204':
+          description: Configuración eliminada
+        '404':
+          description: Hotel o configuración no encontrada
+components:
+  parameters:
+    HotelId:
+      name: hotel
+      in: path
+      required: true
+      schema:
+        type: integer
+    RoomId:
+      name: room
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    HotelInput:
+      type: object
+      required: [name, address, city_id, nit, max_rooms]
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        address:
+          type: string
+          maxLength: 255
+        city_id:
+          type: integer
+        nit:
+          type: string
+          maxLength: 30
+        max_rooms:
+          type: integer
+          minimum: 1
+    HotelRoomInput:
+      type: object
+      required: [room_type_id, accommodation_id, quantity]
+      properties:
+        room_type_id:
+          type: integer
+        accommodation_id:
+          type: integer
+        quantity:
+          type: integer
+          minimum: 1
