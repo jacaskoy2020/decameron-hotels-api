@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict zsJcCMLyyF6al4E4pcuMQSQOMH3jZoPIxFY7yJ5fGgfKCwM3gRzgQCGNyLL5ZGx
+\restrict Yj9ih3FUKxM2wX89ANQbRqA1N1lj2e2bTcju05EoBw0bAdHYL4M7nZLDgMMf3HB
 
 -- Dumped from database version 16.16 (Debian 16.16-1.pgdg13+1)
 -- Dumped by pg_dump version 16.16 (Debian 16.16-1.pgdg13+1)
@@ -25,11 +25,17 @@ ALTER TABLE IF EXISTS ONLY public.hotel_rooms DROP CONSTRAINT IF EXISTS hotel_ro
 ALTER TABLE IF EXISTS ONLY public.hotel_rooms DROP CONSTRAINT IF EXISTS hotel_rooms_room_type_id_foreign;
 ALTER TABLE IF EXISTS ONLY public.hotel_rooms DROP CONSTRAINT IF EXISTS hotel_rooms_hotel_id_foreign;
 ALTER TABLE IF EXISTS ONLY public.hotel_rooms DROP CONSTRAINT IF EXISTS hotel_rooms_accommodation_id_foreign;
+DROP INDEX IF EXISTS public.personal_access_tokens_tokenable_type_tokenable_id_index;
+DROP INDEX IF EXISTS public.personal_access_tokens_expires_at_index;
 DROP INDEX IF EXISTS public.hotels_nit_normalized_unique;
 DROP INDEX IF EXISTS public.hotels_name_normalized_unique;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_pkey;
+ALTER TABLE IF EXISTS ONLY public.users DROP CONSTRAINT IF EXISTS users_email_unique;
 ALTER TABLE IF EXISTS ONLY public.room_types DROP CONSTRAINT IF EXISTS room_types_pkey;
 ALTER TABLE IF EXISTS ONLY public.room_types DROP CONSTRAINT IF EXISTS room_types_name_unique;
 ALTER TABLE IF EXISTS ONLY public.room_type_accommodations DROP CONSTRAINT IF EXISTS room_type_accommodations_pkey;
+ALTER TABLE IF EXISTS ONLY public.personal_access_tokens DROP CONSTRAINT IF EXISTS personal_access_tokens_token_unique;
+ALTER TABLE IF EXISTS ONLY public.personal_access_tokens DROP CONSTRAINT IF EXISTS personal_access_tokens_pkey;
 ALTER TABLE IF EXISTS ONLY public.migrations DROP CONSTRAINT IF EXISTS migrations_pkey;
 ALTER TABLE IF EXISTS ONLY public.hotels DROP CONSTRAINT IF EXISTS hotels_pkey;
 ALTER TABLE IF EXISTS ONLY public.hotel_rooms DROP CONSTRAINT IF EXISTS hotel_rooms_unique_combination;
@@ -38,15 +44,21 @@ ALTER TABLE IF EXISTS ONLY public.cities DROP CONSTRAINT IF EXISTS cities_pkey;
 ALTER TABLE IF EXISTS ONLY public.cities DROP CONSTRAINT IF EXISTS cities_name_unique;
 ALTER TABLE IF EXISTS ONLY public.accommodations DROP CONSTRAINT IF EXISTS accommodations_pkey;
 ALTER TABLE IF EXISTS ONLY public.accommodations DROP CONSTRAINT IF EXISTS accommodations_name_unique;
+ALTER TABLE IF EXISTS public.users ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.room_types ALTER COLUMN id DROP DEFAULT;
+ALTER TABLE IF EXISTS public.personal_access_tokens ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.migrations ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.hotels ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.hotel_rooms ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.cities ALTER COLUMN id DROP DEFAULT;
 ALTER TABLE IF EXISTS public.accommodations ALTER COLUMN id DROP DEFAULT;
+DROP SEQUENCE IF EXISTS public.users_id_seq;
+DROP TABLE IF EXISTS public.users;
 DROP SEQUENCE IF EXISTS public.room_types_id_seq;
 DROP TABLE IF EXISTS public.room_types;
 DROP TABLE IF EXISTS public.room_type_accommodations;
+DROP SEQUENCE IF EXISTS public.personal_access_tokens_id_seq;
+DROP TABLE IF EXISTS public.personal_access_tokens;
 DROP SEQUENCE IF EXISTS public.migrations_id_seq;
 DROP TABLE IF EXISTS public.migrations;
 DROP SEQUENCE IF EXISTS public.hotels_id_seq;
@@ -226,6 +238,43 @@ ALTER SEQUENCE public.migrations_id_seq OWNED BY public.migrations.id;
 
 
 --
+-- Name: personal_access_tokens; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.personal_access_tokens (
+    id bigint NOT NULL,
+    tokenable_type character varying(255) NOT NULL,
+    tokenable_id bigint NOT NULL,
+    name text NOT NULL,
+    token character varying(64) NOT NULL,
+    abilities text,
+    last_used_at timestamp(0) without time zone,
+    expires_at timestamp(0) without time zone,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: personal_access_tokens_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.personal_access_tokens_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: personal_access_tokens_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.personal_access_tokens_id_seq OWNED BY public.personal_access_tokens.id;
+
+
+--
 -- Name: room_type_accommodations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -267,6 +316,40 @@ ALTER SEQUENCE public.room_types_id_seq OWNED BY public.room_types.id;
 
 
 --
+-- Name: users; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.users (
+    id bigint NOT NULL,
+    name character varying(120) NOT NULL,
+    email character varying(150) NOT NULL,
+    password character varying(255) NOT NULL,
+    role character varying(40) DEFAULT 'gerente'::character varying NOT NULL,
+    created_at timestamp(0) without time zone,
+    updated_at timestamp(0) without time zone
+);
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.users_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
 -- Name: accommodations id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -302,6 +385,13 @@ ALTER TABLE ONLY public.migrations ALTER COLUMN id SET DEFAULT nextval('public.m
 
 
 --
+-- Name: personal_access_tokens id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_access_tokens ALTER COLUMN id SET DEFAULT nextval('public.personal_access_tokens_id_seq'::regclass);
+
+
+--
 -- Name: room_types id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -309,14 +399,21 @@ ALTER TABLE ONLY public.room_types ALTER COLUMN id SET DEFAULT nextval('public.r
 
 
 --
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
 -- Data for Name: accommodations; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 COPY public.accommodations (id, name, created_at, updated_at) FROM stdin;
-1	SENCILLA	2026-12-15 23:00:52	2026-12-15 23:00:52
-2	DOBLE	2026-12-15 23:00:52	2026-12-15 23:00:52
-3	TRIPLE	2026-12-15 23:00:52	2026-12-15 23:00:52
-4	CUADRUPLE	2026-12-15 23:00:52	2026-12-15 23:00:52
+1	SENCILLA	2026-12-15 23:30:05	2026-12-15 23:30:05
+2	DOBLE	2026-12-15 23:30:05	2026-12-15 23:30:05
+3	TRIPLE	2026-12-15 23:30:05	2026-12-15 23:30:05
+4	CUADRUPLE	2026-12-15 23:30:05	2026-12-15 23:30:05
 \.
 
 
@@ -325,18 +422,18 @@ COPY public.accommodations (id, name, created_at, updated_at) FROM stdin;
 --
 
 COPY public.cities (id, name, created_at, updated_at) FROM stdin;
-1	CARTAGENA	2026-12-15 23:00:52	2026-12-15 23:00:52
-2	SANTA MARTA	2026-12-15 23:00:52	2026-12-15 23:00:52
-3	SAN ANDRES	2026-12-15 23:00:52	2026-12-15 23:00:52
-4	BOGOTA	2026-12-15 23:00:52	2026-12-15 23:00:52
-5	MEDELLIN	2026-12-15 23:00:52	2026-12-15 23:00:52
-6	CALI	2026-12-15 23:00:52	2026-12-15 23:00:52
-7	BARRANQUILLA	2026-12-15 23:00:52	2026-12-15 23:00:52
-8	PEREIRA	2026-12-15 23:00:52	2026-12-15 23:00:52
-9	ARMENIA	2026-12-15 23:00:52	2026-12-15 23:00:52
-10	BARU	2026-12-15 23:00:52	2026-12-15 23:00:52
-11	BUCARAMANGA	2026-12-15 23:00:52	2026-12-15 23:00:52
-12	MANIZALES	2026-12-15 23:00:52	2026-12-15 23:00:52
+1	CARTAGENA	2026-12-15 23:30:05	2026-12-15 23:30:05
+2	SANTA MARTA	2026-12-15 23:30:05	2026-12-15 23:30:05
+3	SAN ANDRES	2026-12-15 23:30:05	2026-12-15 23:30:05
+4	BOGOTA	2026-12-15 23:30:05	2026-12-15 23:30:05
+5	MEDELLIN	2026-12-15 23:30:05	2026-12-15 23:30:05
+6	CALI	2026-12-15 23:30:05	2026-12-15 23:30:05
+7	BARRANQUILLA	2026-12-15 23:30:05	2026-12-15 23:30:05
+8	PEREIRA	2026-12-15 23:30:05	2026-12-15 23:30:05
+9	ARMENIA	2026-12-15 23:30:05	2026-12-15 23:30:05
+10	BARU	2026-12-15 23:30:05	2026-12-15 23:30:05
+11	BUCARAMANGA	2026-12-15 23:30:05	2026-12-15 23:30:05
+12	MANIZALES	2026-12-15 23:30:05	2026-12-15 23:30:05
 \.
 
 
@@ -345,9 +442,9 @@ COPY public.cities (id, name, created_at, updated_at) FROM stdin;
 --
 
 COPY public.hotel_rooms (id, hotel_id, room_type_id, accommodation_id, quantity, created_at, updated_at) FROM stdin;
-1	1	1	1	25	2026-12-15 23:00:52	2026-12-15 23:00:52
-2	1	2	3	12	2026-12-15 23:00:52	2026-12-15 23:00:52
-3	1	1	2	5	2026-12-15 23:00:52	2026-12-15 23:00:52
+1	1	1	1	25	2026-12-15 23:30:05	2026-12-15 23:30:05
+2	1	2	3	12	2026-12-15 23:30:05	2026-12-15 23:30:05
+3	1	1	2	5	2026-12-15 23:30:05	2026-12-15 23:30:05
 \.
 
 
@@ -356,7 +453,7 @@ COPY public.hotel_rooms (id, hotel_id, room_type_id, accommodation_id, quantity,
 --
 
 COPY public.hotels (id, name, address, city_id, nit, max_rooms, created_at, updated_at) FROM stdin;
-1	DECAMERON CARTAGENA	CALLE 23 58-25	1	12345678-9	42	2026-12-15 23:00:52	2026-12-15 23:00:52
+1	DECAMERON CARTAGENA	CALLE 23 58-25	1	12345678-9	42	2026-12-15 23:30:05	2026-12-15 23:30:05
 \.
 
 
@@ -365,12 +462,22 @@ COPY public.hotels (id, name, address, city_id, nit, max_rooms, created_at, upda
 --
 
 COPY public.migrations (id, migration, batch) FROM stdin;
-1	2026_01_01_000001_create_cities_table	1
-2	2026_01_01_000002_create_room_types_table	1
-3	2026_01_01_000003_create_accommodations_table	1
-4	2026_01_01_000004_create_room_type_accommodations_table	1
-5	2026_01_01_000005_create_hotels_table	1
-6	2026_01_01_000006_create_hotel_rooms_table	1
+1	2026_01_01_000000_create_users_table	1
+2	2026_01_01_000001_create_cities_table	1
+3	2026_01_01_000002_create_room_types_table	1
+4	2026_01_01_000003_create_accommodations_table	1
+5	2026_01_01_000004_create_room_type_accommodations_table	1
+6	2026_01_01_000005_create_hotels_table	1
+7	2026_01_01_000006_create_hotel_rooms_table	1
+8	2026_01_01_000007_create_personal_access_tokens_table	1
+\.
+
+
+--
+-- Data for Name: personal_access_tokens; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.personal_access_tokens (id, tokenable_type, tokenable_id, name, token, abilities, last_used_at, expires_at, created_at, updated_at) FROM stdin;
 \.
 
 
@@ -394,9 +501,18 @@ COPY public.room_type_accommodations (room_type_id, accommodation_id) FROM stdin
 --
 
 COPY public.room_types (id, name, created_at, updated_at) FROM stdin;
-1	ESTANDAR	2026-12-15 23:00:52	2026-12-15 23:00:52
-2	JUNIOR	2026-12-15 23:00:52	2026-12-15 23:00:52
-3	SUITE	2026-12-15 23:00:52	2026-12-15 23:00:52
+1	ESTANDAR	2026-12-15 23:30:05	2026-12-15 23:30:05
+2	JUNIOR	2026-12-15 23:30:05	2026-12-15 23:30:05
+3	SUITE	2026-12-15 23:30:05	2026-12-15 23:30:05
+\.
+
+
+--
+-- Data for Name: users; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.users (id, name, email, password, role, created_at, updated_at) FROM stdin;
+1	Gerente de Operaciones	gerente@decameron.com	$2y$12$jqrzkmJUU3VnxOkShMqqaOOgNYcnc89JLJ24dCqKhKefLKGceAGo.	gerente	2026-12-15 23:30:05	2026-12-15 23:30:05
 \.
 
 
@@ -432,7 +548,14 @@ SELECT pg_catalog.setval('public.hotels_id_seq', 1, true);
 -- Name: migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.migrations_id_seq', 6, true);
+SELECT pg_catalog.setval('public.migrations_id_seq', 8, true);
+
+
+--
+-- Name: personal_access_tokens_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.personal_access_tokens_id_seq', 1, false);
 
 
 --
@@ -440,6 +563,13 @@ SELECT pg_catalog.setval('public.migrations_id_seq', 6, true);
 --
 
 SELECT pg_catalog.setval('public.room_types_id_seq', 3, true);
+
+
+--
+-- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.users_id_seq', 1, true);
 
 
 --
@@ -507,6 +637,22 @@ ALTER TABLE ONLY public.migrations
 
 
 --
+-- Name: personal_access_tokens personal_access_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_access_tokens
+    ADD CONSTRAINT personal_access_tokens_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: personal_access_tokens personal_access_tokens_token_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.personal_access_tokens
+    ADD CONSTRAINT personal_access_tokens_token_unique UNIQUE (token);
+
+
+--
 -- Name: room_type_accommodations room_type_accommodations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -531,6 +677,22 @@ ALTER TABLE ONLY public.room_types
 
 
 --
+-- Name: users users_email_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_email_unique UNIQUE (email);
+
+
+--
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: hotels_name_normalized_unique; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -542,6 +704,20 @@ CREATE UNIQUE INDEX hotels_name_normalized_unique ON public.hotels USING btree (
 --
 
 CREATE UNIQUE INDEX hotels_nit_normalized_unique ON public.hotels USING btree (lower(TRIM(BOTH FROM nit)));
+
+
+--
+-- Name: personal_access_tokens_expires_at_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX personal_access_tokens_expires_at_index ON public.personal_access_tokens USING btree (expires_at);
+
+
+--
+-- Name: personal_access_tokens_tokenable_type_tokenable_id_index; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX personal_access_tokens_tokenable_type_tokenable_id_index ON public.personal_access_tokens USING btree (tokenable_type, tokenable_id);
 
 
 --
@@ -604,5 +780,5 @@ ALTER TABLE ONLY public.room_type_accommodations
 -- PostgreSQL database dump complete
 --
 
-\unrestrict zsJcCMLyyF6al4E4pcuMQSQOMH3jZoPIxFY7yJ5fGgfKCwM3gRzgQCGNyLL5ZGx
+\unrestrict Yj9ih3FUKxM2wX89ANQbRqA1N1lj2e2bTcju05EoBw0bAdHYL4M7nZLDgMMf3HB
 

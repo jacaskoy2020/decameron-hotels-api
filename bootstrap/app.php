@@ -1,6 +1,8 @@
 <?php
 
 use App\Exceptions\DomainValidationException;
+use App\Exceptions\InvalidCredentialsException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontReport([
+            DomainValidationException::class,
+            InvalidCredentialsException::class,
+        ]);
+
         $exceptions->shouldRenderJsonWhen(function (Request $request, Throwable $e): bool {
             return $request->is('api/*') || $request->expectsJson();
         });
@@ -28,6 +35,22 @@ return Application::configure(basePath: dirname(__DIR__))
                 'message' => $e->getMessage(),
                 'errors' => $e->errors(),
             ], 422);
+        });
+
+        $exceptions->render(function (InvalidCredentialsException $e, Request $request) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 401);
+        });
+
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'message' => 'No autenticado. Inicia sesión para continuar.',
+                ], 401);
+            }
+
+            return null;
         });
 
         $exceptions->render(function (NotFoundHttpException|ModelNotFoundException $e, Request $request) {
