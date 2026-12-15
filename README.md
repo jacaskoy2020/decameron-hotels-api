@@ -95,6 +95,20 @@ ddev exec ./vendor/bin/phpstan analyse --memory-limit=512M
 
 ---
 
+---
+
+## Autenticación (Laravel Sanctum — Bearer Token)
+
+Todos los endpoints de `/api/v1/catalogs`, `/api/v1/hotels` y `/api/v1/hotels/{id}/rooms` están protegidos con **Bearer Token** (`auth:sanctum`).
+
+- **Usuario gerente precargado por Seeder:**
+  - **Email:** `gerente@decameron.com`
+  - **Contraseña:** `Decameron2026*`
+- **Endpoints de sesión:**
+  - `POST /api/v1/auth/login` → devuelve `{ token, token_type: "Bearer", user }`
+  - `GET /api/v1/auth/me` → perfil del usuario autenticado
+  - `POST /api/v1/auth/logout` → revoca el token actual
+
 ## Endpoints principales (`/api/v1`)
 
 | Método | Ruta | Descripción |
