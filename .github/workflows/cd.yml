@@ -1,0 +1,18 @@
+name: Backend CD (Render)
+
+on:
+  workflow_run:
+    workflows: ["Backend CI"]
+    types:
+      - completed
+    branches:
+      - main
+
+jobs:
+  deploy-production:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar Deploy Hook de Render Producción
+        if: ${{ secrets.RENDER_DEPLOY_HOOK_PROD != '' }}
+        run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_PROD }}"
