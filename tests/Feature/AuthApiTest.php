@@ -21,6 +21,8 @@ class AuthApiTest extends TestCase
         $this->getJson('/api/v1/hotels')->assertUnauthorized();
         $this->getJson('/api/v1/catalogs')->assertUnauthorized();
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
+        // Incluso sin header Accept: application/json debe responder 401 JSON y nunca 500
+        $this->get('/api/v1/hotels')->assertUnauthorized();
     }
 
     public function test_login_fails_with_invalid_credentials(): void
