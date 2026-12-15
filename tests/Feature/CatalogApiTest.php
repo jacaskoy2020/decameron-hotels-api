@@ -2,26 +2,36 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Database\Seeders\AccommodationSeeder;
 use Database\Seeders\CitySeeder;
 use Database\Seeders\RoomTypeAccommodationSeeder;
 use Database\Seeders\RoomTypeSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CatalogApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_catalogs_endpoint_returns_cities_and_valid_room_type_matrix(): void
+    protected function setUp(): void
     {
+        parent::setUp();
         $this->seed([
+            UserSeeder::class,
             CitySeeder::class,
             RoomTypeSeeder::class,
             AccommodationSeeder::class,
             RoomTypeAccommodationSeeder::class,
         ]);
 
+        Sanctum::actingAs(User::query()->firstOrFail());
+    }
+
+    public function test_catalogs_endpoint_returns_cities_and_valid_room_type_matrix(): void
+    {
         $response = $this->getJson('/api/v1/catalogs');
 
         $response

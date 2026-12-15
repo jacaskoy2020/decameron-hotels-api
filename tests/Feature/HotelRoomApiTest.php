@@ -6,11 +6,14 @@ use App\Models\Accommodation;
 use App\Models\City;
 use App\Models\Hotel;
 use App\Models\RoomType;
+use App\Models\User;
 use Database\Seeders\AccommodationSeeder;
 use Database\Seeders\CitySeeder;
 use Database\Seeders\RoomTypeAccommodationSeeder;
 use Database\Seeders\RoomTypeSeeder;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class HotelRoomApiTest extends TestCase
@@ -29,6 +32,7 @@ class HotelRoomApiTest extends TestCase
     {
         parent::setUp();
         $this->seed([
+            UserSeeder::class,
             CitySeeder::class,
             RoomTypeSeeder::class,
             AccommodationSeeder::class,
@@ -50,6 +54,7 @@ class HotelRoomApiTest extends TestCase
         $accs = Accommodation::query()->pluck('id', 'name')->map(fn ($id) => (int) $id)->all();
         $this->types = $types;
         $this->accs = $accs;
+        Sanctum::actingAs(User::query()->firstOrFail());
     }
 
     public function test_official_decameron_cartagena_flow_and_error_guards(): void

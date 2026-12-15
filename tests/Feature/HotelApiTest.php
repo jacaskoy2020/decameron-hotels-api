@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\City;
 use App\Models\Hotel;
 use App\Models\HotelRoom;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class HotelApiTest extends TestCase
@@ -17,6 +19,7 @@ class HotelApiTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+        Sanctum::actingAs(User::query()->firstOrFail());
     }
 
     public function test_can_list_and_search_hotels_with_room_occupancy_summary(): void
