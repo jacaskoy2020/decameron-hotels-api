@@ -1,0 +1,10 @@
+.git
+.ddev
+.github
+tests
+vendor
+node_modules
+.env
+storage/logs/*
+bootstrap/cache/*.php
+database/database.sqlite

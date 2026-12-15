@@ -72,3 +72,7 @@ jobs:
           DB_USERNAME: db
           DB_PASSWORD: db
         run: php artisan test
+
+      - name: Verificar construcción de imagen Docker de producción
+        if: github.base_ref == 'qa' || github.base_ref == 'main' || github.ref_name == 'qa' || github.ref_name == 'main'
+        run: docker build -t decameron-hotels-api:ci .
