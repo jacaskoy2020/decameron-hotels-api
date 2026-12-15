@@ -12,7 +12,13 @@ jobs:
   deploy-production:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_PROD }}
     steps:
       - name: Disparar Deploy Hook de Render Producción
-        if: ${{ secrets.RENDER_DEPLOY_HOOK_PROD != '' }}
-        run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_PROD }}"
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK_PROD no configurado todavía; se omite el despliegue."
+            exit 0
+          fi
+          curl -fsSL -X POST "$RENDER_DEPLOY_HOOK"
