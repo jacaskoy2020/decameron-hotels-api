@@ -80,16 +80,21 @@ ALTER TABLE hotel_rooms
   REFERENCES room_type_accommodations (room_type_id, accommodation_id);
 ```
 
+### 1.7 Tablas de Autenticación (`users` y `personal_access_tokens` — Laravel Sanctum)
+- **`users`**: almacena los usuarios gerenciales autorizados (`id`, `name`, `email` `UNIQUE`, `password` hasheada con Bcrypt, `created_at`, `updated_at`).
+- **`personal_access_tokens`**: gestiona los Bearer Tokens emitidos por Laravel Sanctum (`tokenable_type`, `tokenable_id`, `name`, `token` SHA-256 `UNIQUE`, `abilities`, `last_used_at`, `expires_at`).
+
 ---
 
 ## 2. Especificación de Seeders y Dump SQL
 
 ### Orden de ejecución en `DatabaseSeeder.php`
-1. `CitySeeder`: Cartagena, Santa Marta, San Andrés, Bogotá, Medellín, Cali, Barranquilla, Pereira, Armenia, Barú, Bucaramanga, Manizales.
-2. `RoomTypeSeeder`: `ESTANDAR`, `JUNIOR`, `SUITE`.
-3. `AccommodationSeeder`: `SENCILLA`, `DOBLE`, `TRIPLE`, `CUADRUPLE`.
-4. `RoomTypeAccommodationSeeder`: inserta las 7 combinaciones permitidas usando `upsert` / `insertOrIgnore`.
-5. `DemoHotelSeeder`: inserta el ejemplo oficial del documento (`DECAMERON CARTAGENA`, NIT `12345678-9`, Dirección `CALLE 23 58-25`, Ciudad `CARTAGENA`, 42 habitaciones: 25 Estándar-Sencilla, 12 Junior-Triple, 5 Estándar-Doble) usando `firstOrCreate` para mantener idempotencia.
+1. `UserSeeder`: crea el usuario gerente operativo (`gerente@decameron.com` / `Decameron2026*`) mediante `updateOrCreate` para mantener idempotencia.
+2. `CitySeeder`: Cartagena, Santa Marta, San Andrés, Bogotá, Medellín, Cali, Barranquilla, Pereira, Armenia, Barú, Bucaramanga, Manizales.
+3. `RoomTypeSeeder`: `ESTANDAR`, `JUNIOR`, `SUITE`.
+4. `AccommodationSeeder`: `SENCILLA`, `DOBLE`, `TRIPLE`, `CUADRUPLE`.
+5. `RoomTypeAccommodationSeeder`: inserta las 7 combinaciones permitidas usando `upsert` / `insertOrIgnore`.
+6. `DemoHotelSeeder`: inserta el ejemplo oficial del documento (`DECAMERON CARTAGENA`, NIT `12345678-9`, Dirección `CALLE 23 58-25`, Ciudad `CARTAGENA`, 42 habitaciones: 25 Estándar-Sencilla, 12 Junior-Triple, 5 Estándar-Doble) usando `firstOrCreate` para mantener idempotencia.
 
 ### Generación del Dump SQL (`database/dump.sql`)
 Desde DDEV tras ejecutar `ddev artisan migrate:fresh --seed`:
@@ -105,10 +110,12 @@ Esto produce un archivo SQL limpio y portable que cualquier evaluador puede impo
 ### Convenciones Generales
 - **Content-Type:** `application/json`
 - **Accept:** `application/json`
+- **Autenticación:** `Authorization: Bearer <token>` (Laravel Sanctum). Obligatorio en todos los endpoints de negocio (`/catalogs`, `/hotels`, `/hotels/{id}/rooms`, `/auth/me`, `/auth/logout`). Únicamente `GET /api/v1/health` y `POST /api/v1/auth/login` son públicos.
 - **Códigos HTTP:**
   - `200 OK` — Lectura o actualización exitosa.
   - `201 Created` — Recurso creado.
-  - `204 No Content` — Recurso eliminado.
+  - `204 No Content` — Recurso eliminado o sesión cerrada.
+  - `401 Unauthorized` — Token ausente, inválido, revocado o credenciales incorrectas (siempre responde JSON, incluso sin cabecera `Accept`).
   - `404 Not Found` — Recurso no encontrado.
   - `422 Unprocessable Entity` — Error de validación de entrada o de regla de negocio.
   - `500 Internal Server Error` — Error inesperado (sin exponer stack trace en producción).
@@ -127,7 +134,7 @@ Esto produce un archivo SQL limpio y portable que cualquier evaluador puede impo
 
 ---
 
-### 3.1 Salud del Servicio
+### 3.1 Salud del Servicio (Público)
 #### `GET /api/v1/health`
 **Respuesta `200 OK`:**
 ```json
@@ -140,7 +147,41 @@ Esto produce un archivo SQL limpio y portable que cualquier evaluador puede impo
 
 ---
 
-### 3.2 Catálogos (Solo Lectura)
+### 3.1.1 Autenticación (Laravel Sanctum)
+
+#### `POST /api/v1/auth/login` (Público)
+**Body:**
+```json
+{
+  "email": "gerente@decameron.com",
+  "password": "Decameron2026*"
+}
+```
+**Respuesta `200 OK`:**
+```json
+{
+  "data": {
+    "token": "1|sanctum_bearer_token...",
+    "token_type": "Bearer",
+    "user": {
+      "id": 1,
+      "name": "Gerente de Operaciones",
+      "email": "gerente@decameron.com"
+    }
+  }
+}
+```
+- Credenciales inválidas → `401 Unauthorized` (`{"message": "Credenciales inválidas."}`).
+
+#### `GET /api/v1/auth/me` (Protegido — `Bearer`)
+Retorna el perfil del usuario autenticado (`200 OK`).
+
+#### `POST /api/v1/auth/logout` (Protegido — `Bearer`)
+Revoca el token actual en `personal_access_tokens` y retorna `204 No Content`.
+
+---
+
+### 3.2 Catálogos (Solo Lectura — Protegido `Bearer`)
 #### `GET /api/v1/catalogs`
 **Respuesta `200 OK`:**
 ```json

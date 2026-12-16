@@ -4,10 +4,10 @@
 
 ## 1. Estructura de Repositorios en GitHub
 
-Se crearán **2 repositorios públicos independientes** en tu cuenta de GitHub para demostrar desacoplamiento total entre Backend y Frontend:
+Se crearon **2 repositorios públicos independientes** en GitHub (`jacaskoy2020`) para demostrar desacoplamiento total entre Backend y Frontend:
 
-1. **`decameron-hotels-api`** — Backend Laravel 11 + PHP 8.3 + PostgreSQL 16 + DDEV + Swagger + PHPUnit + `database/dump.sql` + `docs/`.
-2. **`decameron-hotels-web`** — Frontend React 18 + Vite + TypeScript + Tailwind CSS + Vitest.
+1. **`decameron-hotels-api`** (`v1.1.0`) — https://github.com/jacaskoy2020/decameron-hotels-api (Laravel 13 + Sanctum + PHP 8.3 + PostgreSQL 16 + DDEV + Swagger + PHPUnit + `database/dump.sql` + `docs/`).
+2. **`decameron-hotels-web`** (`v1.2.4`) — https://github.com/jacaskoy2020/decameron-hotels-web (React 18 + Vite 8 + TypeScript + Tailwind CSS + DDEV + Vitest + Cypress E2E).
 
 ---
 
@@ -65,12 +65,12 @@ Disparado en `push` y `pull_request` hacia `develop`, `qa` y `main`:
 
 ### 4.3 Workflow Frontend (`decameron-hotels-web/.github/workflows/ci.yml`)
 Disparado en `push` y `pull_request` hacia `develop`, `qa` y `main`:
-1. Instala **Node 20** + `npm ci` (con caché).
+1. Instala **Node 22** + `npm ci` (con caché).
 2. Ejecuta **`npm run lint`** (ESLint) y verificación Prettier.
 3. Ejecuta **`npx tsc --noEmit`** (chequeo estricto de TypeScript).
-4. Ejecuta **`npm run test`** (Vitest + React Testing Library).
-5. Ejecuta **`npm run build`** (compilación de producción Vite).
-6. Ejecuta **`npm run test:e2e`** (**Cypress E2E** headless en resoluciones 13"/15" con fixtures/intercepts).
+4. Ejecuta **`npm run test`** (Vitest 5 + React Testing Library — 15 pruebas).
+5. Ejecuta **`npm run build`** (compilación de producción Vite 8).
+6. Ejecuta **`npm run test:e2e`** (**Cypress 16 E2E** headless validando 5 resoluciones: `390×844`, `768×1024`, `1280×720`, `1366×768` y `1440×900`).
 
 ---
 
