@@ -8,22 +8,22 @@ Todos los diagramas están escritos en **Mermaid** para renderizado nativo en Gi
 
 ```mermaid
 flowchart LR
-    User["Gerente Hotelero (Chrome / Firefox - 13 y 15 pulgadas)"]
+    User["Gerente Hotelero (Chrome / Firefox - Móvil, Tablet, 13 y 15 pulgadas)"]
 
     subgraph Cloud["Arquitectura en la Nube (100% Gratuita)"]
-        FE["Vercel: Frontend SPA (React + Vite + TypeScript)"]
-        BE["Render: Backend REST API (Docker + Nginx + Laravel 11 / PHP 8.3)"]
+        FE["Vercel: Frontend SPA (React 18 + Vite 8 + TypeScript)"]
+        BE["Render: Backend REST API (Docker + Nginx + Laravel 13 + Sanctum / PHP 8.3)"]
         DB[("Neon: PostgreSQL 16 Serverless (Ramas main y qa)")]
     end
 
     subgraph GitHub["GitHub (2 Repositorios + CI/CD)"]
-        RepoFE["Repo: decameron-hotels-web"]
-        RepoBE["Repo: decameron-hotels-api"]
-        Actions["GitHub Actions (CI/CD: Pint, PHPStan, PHPUnit, ESLint, Vitest)"]
+        RepoFE["Repo: decameron-hotels-web (v1.2.4)"]
+        RepoBE["Repo: decameron-hotels-api (v1.1.0)"]
+        Actions["GitHub Actions (CI/CD: Pint, Larastan, PHPUnit, ESLint, Vitest, Cypress)"]
     end
 
     User -->|"HTTPS"| FE
-    FE -->|"HTTPS REST JSON (CORS)"| BE
+    FE -->|"HTTPS REST JSON + Bearer Token"| BE
     BE -->|"PostgreSQL SSL (sslmode=require)"| DB
 
     RepoFE -->|"PR / Push"| Actions
@@ -41,6 +41,7 @@ flowchart LR
     Actor(["Gerente de Operaciones Hoteleras"])
 
     subgraph Sistema["Sistema de Gestión Hotelera Decameron"]
+        UC0["Iniciar / Cerrar Sesión (Sanctum Bearer)"]
         UC1["Consultar Listado y Detalle de Hoteles"]
         UC2["Registrar Nuevo Hotel (Datos Básicos y NIT)"]
         UC3["Editar Datos y Capacidad del Hotel"]
@@ -51,6 +52,7 @@ flowchart LR
         UC8["Validar Matriz Tipo-Acomodación y Tope Máximo"]
     end
 
+    Actor --> UC0
     Actor --> UC1
     Actor --> UC2
     Actor --> UC3
