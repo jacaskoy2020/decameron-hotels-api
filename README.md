@@ -4,7 +4,10 @@ API RESTful 100% desacoplada construida en **PHP 8.3 + Laravel 13 + PostgreSQL 1
 
 - **Repositorio Backend (este repo):** https://github.com/jacaskoy2020/decameron-hotels-api
 - **Repositorio Frontend (React + TypeScript + Cypress):** https://github.com/jacaskoy2020/decameron-hotels-web
-- **Documentación interactiva Swagger UI (local):** https://decameron-hotels-api.ddev.site/api/docs
+- **Aplicación Web en Producción (Vercel):** https://decameron-hotels-web-seven.vercel.app
+- **API REST en Producción (Render):** https://decameron-hotels-api.onrender.com/api/v1
+- **Swagger UI en Producción:** https://decameron-hotels-api.onrender.com/api/docs
+- **Swagger UI (local DDEV):** https://decameron-hotels-api.ddev.site/api/docs
 - **Diagramas UML y especificaciones:** carpeta [`docs/`](./docs/)
 - **Dump PostgreSQL listo para instalar:** [`database/dump.sql`](./database/dump.sql)
 
