@@ -56,22 +56,22 @@ La Dirección de Desarrollo de **Hoteles Decameron de Colombia** requiere una ap
 El sistema se divide estrictamente en dos repositorios independientes en GitHub que se comunican únicamente mediante HTTP/JSON siguiendo principios RESTful:
 
 ```text
-GitHub
-├── decameron-hotels-api   (Backend RESTful en Laravel 11 + PHP 8.3 + PostgreSQL 16 + DDEV)
-└── decameron-hotels-web   (Frontend SPA en React 18 + Vite + TypeScript + Tailwind CSS)
+GitHub (https://github.com/jacaskoy2020)
+├── decameron-hotels-api   (Backend RESTful en Laravel 13 + Sanctum + PHP 8.3 + PostgreSQL 16 + DDEV)
+└── decameron-hotels-web   (Frontend SPA en React 18 + Vite 8 + TypeScript + Tailwind CSS + DDEV)
 ```
 
 ### 3.1 Stack Tecnológico
 
 | Capa | Tecnología | Justificación |
 | :--- | :--- | :--- |
-| **Backend** | PHP 8.3 + Laravel 11 | Cumple requisito PHP, contenedor IoC nativo para SOLID, migraciones/seeders robustos, FormRequests, Resources y PHPUnit. |
+| **Backend** | PHP 8.3 + Laravel 13 + Sanctum | Cumple requisito PHP sin vulnerabilidades conocidas, contenedor IoC nativo para SOLID, autenticación Bearer Token, migraciones/seeders robustos, FormRequests, Resources y PHPUnit 12. |
 | **Base de Datos** | PostgreSQL 16 | Requisito obligatorio; permite índices únicos funcionales (`LOWER(TRIM(...))`), `CHECK` y llaves foráneas compuestas. |
-| **Frontend** | React 18 + Vite + TypeScript + Tailwind CSS | SPA totalmente desacoplada, tipado fuerte para evitar errores en contratos API, rápida y adaptable a pantallas de 13"/15". |
-| **Entorno Local** | DDEV | Estandariza PHP 8.3 + Nginx + PostgreSQL 16 con HTTPS local sin fricción en Windows/macOS/Linux. |
-| **Calidad Backend** | Laravel Pint + Larastan (PHPStan) + PHPUnit | Estilo PSR-12, análisis estático y pruebas unitarias/integración automatizadas. |
-| **Calidad Frontend** | ESLint + Prettier + TypeScript + Vitest + RTL | Linting, formato uniforme, verificación de tipos y pruebas de componentes. |
-| **Documentación API** | OpenAPI 3 / Swagger (L5-Swagger o Scramble) | Documentación interactiva de todos los endpoints REST. |
+| **Frontend** | React 18 + Vite 8 + TypeScript + Tailwind CSS | SPA totalmente desacoplada con identidad visual corporativa Decameron, tipado fuerte y adaptable a móvil, tablet y portátiles 13"/15". |
+| **Entorno Local** | DDEV (independiente en Back y Front) | Estandariza PHP 8.3 + Nginx + PostgreSQL 16 + Node 22 con HTTPS local sin fricción en Windows/macOS/Linux. |
+| **Calidad Backend** | Laravel Pint + Larastan (nivel 6) + PHPUnit 12 | Estilo PSR-12, análisis estático (0 errores) y 38 pruebas unitarias/integración automatizadas. |
+| **Calidad Frontend** | ESLint + Prettier + TypeScript + Vitest 5 + RTL + Cypress 16 | Linting, formato uniforme, 15 pruebas unitarias/componentes y 4 suites E2E en 5 resoluciones. |
+| **Documentación API** | OpenAPI 3 / Swagger UI (`/api/docs`) | Documentación interactiva con soporte `bearerAuth` para todos los endpoints REST. |
 
 ---
 
@@ -85,17 +85,21 @@ Estructura de carpetas propuesta dentro de `app/`:
 app/
 ├── DTOs/
 │   ├── CreateHotelDTO.php
+│   ├── LoginDTO.php
 │   ├── UpdateHotelDTO.php
 │   └── UpsertHotelRoomDTO.php
 ├── Exceptions/
-│   └── DomainValidationException.php
+│   ├── DomainValidationException.php
+│   └── InvalidCredentialsException.php
 ├── Http/
 │   ├── Controllers/Api/V1/
+│   │   ├── AuthController.php
 │   │   ├── HealthController.php
 │   │   ├── CatalogController.php
 │   │   ├── HotelController.php
 │   │   └── HotelRoomController.php
 │   ├── Requests/
+│   │   ├── LoginRequest.php
 │   │   ├── StoreHotelRequest.php
 │   │   ├── UpdateHotelRequest.php
 │   │   ├── StoreHotelRoomRequest.php
@@ -105,8 +109,10 @@ app/
 │       ├── RoomTypeResource.php
 │       ├── AccommodationResource.php
 │       ├── HotelResource.php
-│       └── HotelRoomResource.php
+│       ├── HotelRoomResource.php
+│       └── UserResource.php
 ├── Models/
+│   ├── User.php
 │   ├── City.php
 │   ├── RoomType.php
 │   ├── Accommodation.php
@@ -124,6 +130,7 @@ app/
 │       ├── EloquentHotelRepository.php
 │       └── EloquentHotelRoomRepository.php
 └── Services/
+    ├── AuthService.php
     ├── CatalogService.php
     ├── HotelService.php
     └── HotelRoomService.php
@@ -144,56 +151,57 @@ Estructura modular por dominio (*Feature-based architecture*):
 ```text
 src/
 ├── api/
-│   ├── httpClient.ts          # Instancia Axios, baseURL, manejo de errores y timeout/cold start
+│   ├── httpClient.ts          # Instancia Axios, Bearer Token interceptor, manejo 401 y errores 422
+│   ├── authApi.ts
 │   ├── catalogsApi.ts
 │   ├── hotelsApi.ts
 │   └── hotelRoomsApi.ts
 ├── components/
-│   ├── layout/                # Header, Container optimizado 13"/15"
-│   └── ui/                    # Button, Modal, Input, Select, ProgressBar, Toast, ConfirmDialog
+│   ├── layout/                # AppLayout con cabecera corporativa Decameron y sesión activa
+│   └── ui/                    # DecameronLogo SVG, ToastContext, ConfirmDialog
 ├── features/
+│   ├── auth/
+│   │   ├── AuthContext.tsx
+│   │   ├── LoginPage.tsx      # Login corporativo en una columna (sin credenciales visibles)
+│   │   └── ProtectedRoute.tsx
 │   ├── catalogs/
 │   │   └── useCatalogs.ts
 │   ├── hotels/
-│   │   ├── HotelsPage.tsx
+│   │   ├── HotelsPage.tsx     # Tarjetas en móvil + tabla en tablet/escritorio + KPIs
 │   │   ├── HotelFormModal.tsx
 │   │   └── useHotels.ts
 │   └── rooms/
 │       ├── HotelDetailPage.tsx
-│       ├── HotelRoomForm.tsx
-│       └── useHotelRooms.ts
+│       └── HotelRoomForm.tsx
 ├── types/
 │   └── domain.ts              # Interfaces TypeScript alineadas al contrato API
 ├── utils/
-│   └── validation.ts          # Helpers puros de validación y errores 422
+│   └── catalogs.ts            # Filtrado dinámico de acomodaciones y helpers puros
 └── App.tsx
 ```
 
 ---
 
-## 5. Criterios UX/UI (Portátiles 13" y 15" + Chrome y Firefox)
+## 5. Criterios UX/UI (Móvil, Tablet, Portátiles 13"/15" + Chrome y Firefox)
 
-El documento especifica que los gerentes utilizan **portátiles de 15" y en algunos casos 13"** con navegadores **Firefox y Chrome**:
+El documento especifica que los gerentes utilizan **portátiles de 15" y en algunos casos 13"** con navegadores **Firefox y Chrome**; adicionalmente se optimizó la interfaz para tablet y móvil:
 
-1. **Resoluciones objetivo prioritarias:** `1280×720`, `1366×768`, `1440×900` y `1920×1080` (considerando escalado de Windows del 125% y 150%).
-2. **Diseño sin scroll horizontal:** tablas compactas con columnas equilibradas y acciones claras (íconos con tooltip + etiquetas concisas).
-3. **Visibilidad inmediata del cupo:** cada hotel muestra un badge/barra visual `Asignadas / Máximo` (ej. `42 / 42`) y las habitaciones disponibles restantes.
-4. **Prevención activa de errores:**
-   - Al elegir un Tipo de Habitación, el selector de Acomodación se filtra dinámicamente mostrando solo opciones permitidas.
-   - Si el hotel alcanza el 100% de su capacidad, el formulario informa que no hay cupo disponible y deshabilita el botón de agregar.
-5. **Compatibilidad cross-browser:** evitar propiedades CSS experimentales sin soporte en Firefox; pruebas manuales en Chrome y Firefox antes de promocionar a `main`.
-6. **Manejo amigable de *cold start* en nube gratuita:** si la API en Render está despertando (> 4 segundos de espera inicial), mostrar un indicador claro (*"Conectando con el servidor, esto puede tardar unos segundos en la primera carga..."*) en lugar de un error genérico.
+1. **Identidad visual corporativa Decameron:** paleta azul marino (`#003B73` / `#005DAA`), cielo (`#0095D9`), dorado/naranja (`#F58220` / `#FDB913`), logotipo vectorial SVG y textos concisos orientados a productividad.
+2. **Resoluciones validadas automáticamente (Cypress E2E):** móvil (`390×844`), tablet (`768×1024`), portátil 13" (`1280×720`, `1366×768`) y portátil 15" (`1440×900`) con cero desbordamiento horizontal (`scrollWidth <= clientWidth`).
+3. **Vistas adaptativas:** tarjetas estructuradas en pantallas móviles y tablas limpias con `overflow-x-auto` en tablet/escritorio.
+4. **Acceso autenticado limpio:** pantalla de inicio de sesión centrada en una sola columna sin credenciales expuestas en la interfaz.
+5. **Visibilidad inmediata del cupo:** cada hotel muestra una barra visual `Asignadas / Máximo` (ej. `42 / 42`) y las habitaciones disponibles restantes.
+6. **Prevención activa de errores:** filtrado dinámico de acomodaciones según tipo de habitación y bloqueo visual al alcanzar el 100% de capacidad.
+7. **Compatibilidad cross-browser:** CSS estándar soportado nativamente en Google Chrome y Mozilla Firefox.
 
 ---
 
 ## 6. Entorno Local con DDEV
 
 - **Backend (`decameron-hotels-api`):**
-  - Tipo de proyecto DDEV: `laravel`
-  - PHP: `8.3`
-  - Base de datos: `postgres:16`
-  - URL local HTTPS: `https://decameron-hotels-api.ddev.site`
-  - Exportación del dump oficial: `ddev exec pg_dump -U db -d db --no-owner --no-privileges > database/dump.sql`
+  - Tipo de proyecto DDEV: `laravel` · PHP `8.3` · PostgreSQL `16` · Node `22`.
+  - URL local HTTPS: `https://decameron-hotels-api.ddev.site` (Swagger UI en `/api/docs`).
+  - Exportación del dump oficial: `ddev exec pg_dump -U db -d db --clean --if-exists --no-owner --no-privileges > database/dump.sql`
 - **Frontend (`decameron-hotels-web`):**
-  - Vite dev server en `http://localhost:5173` apuntando mediante `.env` (`VITE_API_URL=https://decameron-hotels-api.ddev.site/api/v1`).
-  - CORS configurado en Laravel para permitir `http://localhost:5173` en desarrollo y el dominio de Vercel en producción.
+  - Proyecto DDEV independiente (`generic`, Node `22`, Vite `8`) en `https://decameron-hotels-web.ddev.site` apuntando mediante `.env` (`VITE_API_URL=https://decameron-hotels-api.ddev.site/api/v1`).
+  - CORS configurado en Laravel para permitir `https://decameron-hotels-web.ddev.site`, `http://localhost:5173` y el dominio de Vercel en producción.

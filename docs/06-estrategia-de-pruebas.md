@@ -45,9 +45,14 @@ Prueban los **Services** de forma aislada utilizando mocks de `HotelRepositoryIn
 | 11 | SUITE | TRIPLE | ✅ Sí |
 | 12 | SUITE | CUÁDRUPLE | ❌ No (`422`) |
 
-### 2.2 Pruebas de Integración / Feature (`tests/Feature/`)
-Ejecutadas contra **PostgreSQL 16 real** (`RefreshDatabase` + Seeders de catálogos):
-- **`HealthApiTest`:** `GET /api/v1/health` retorna `200` y `database: connected`.
+### 2.2 Pruebas de Integración / Feature (`tests/Feature/`) — **38 pruebas / 235 aserciones PASS**
+Ejecutadas contra **PostgreSQL 16 real** (`RefreshDatabase` + Seeders de catálogos y usuario gerente):
+- **`AuthApiTest`:**
+  - `POST /api/v1/auth/login` válido emite Bearer Token (`200`) y permite consultar `GET /api/v1/auth/me`.
+  - `POST /api/v1/auth/login` con contraseña inválida → `401 Unauthorized`.
+  - Acceso sin token a `/api/v1/hotels` o `/api/v1/catalogs` (con o sin cabecera `Accept: application/json`) → siempre `401` JSON.
+  - `POST /api/v1/auth/logout` revoca el token (`204`) e invalida peticiones posteriores (`401`).
+- **`HealthApiTest`:** `GET /api/v1/health` (público) retorna `200` y `database: connected`.
 - **`CatalogApiTest`:** `GET /api/v1/catalogs` retorna ciudades, los 3 tipos y exactamente las 7 combinaciones válidas.
 - **`HotelApiTest`:**
   - `POST /api/v1/hotels` → `201 Created`.
@@ -82,32 +87,34 @@ ddev exec ./vendor/bin/phpstan analyse
 
 ---
 
-## 3. Frontend (`decameron-hotels-web`) — Vitest + React Testing Library + Cypress (E2E)
+## 3. Frontend (`decameron-hotels-web`) — Vitest 5 + React Testing Library + Cypress 16 (E2E)
 
 ### 3.1 Pruebas Unitarias (`src/**/*.test.ts`)
-- **`validation.test.ts`:**
-  - Filtrado de acomodaciones permitidas por tipo de habitación.
-  - Validación de cupo disponible (`quantity <= availableRooms`).
-  - Extracción y mapeo de errores `422` provenientes de Laravel.
+- **`catalogs.test.ts`:**
+  - Filtrado de acomodaciones permitidas por tipo de habitación (`ESTANDAR`, `JUNIOR`, `SUITE`).
+  - Validación de utilidades puras del catálogo.
+- **`useCatalogs.test.tsx`:**
+  - Carga, caché y manejo de errores del hook de catálogos.
 
-### 3.2 Pruebas de Componentes (`src/**/*.test.tsx`)
+### 3.2 Pruebas de Componentes (`src/**/*.test.tsx`) — **15 pruebas PASS · 0 vulnerabilidades (`npm audit`)**
+- **`LoginPage.test.tsx`:** valida inicio de sesión contra `authApi` y despliegue limpio en una columna.
+- **`App.test.tsx`:** valida renderizado autenticado y navegación principal.
 - **`HotelsPage.test.tsx`:**
-  - Renderiza listado de hoteles con NIT, ciudad y barra de ocupación (`42 / 42`).
-  - Filtra hoteles por búsqueda.
-  - Muestra estado vacío cuando no hay registros.
+  - Renderiza listado de hoteles (tarjetas móvil + tabla escritorio) con NIT, ciudad y barra de ocupación (`42 / 42`).
+  - Filtra hoteles por búsqueda y muestra estado vacío cuando no hay registros.
 - **`HotelFormModal.test.tsx`:**
-  - Valida campos obligatorios antes de enviar.
-  - Renderiza errores `422` del servidor debajo del campo correspondiente (ej. NIT duplicado).
+  - Valida campos obligatorios antes de enviar y renderiza errores `422` del servidor debajo del campo correspondiente (ej. NIT duplicado).
 - **`HotelRoomForm.test.tsx`:**
-  - Al elegir `ESTANDAR`, el selector de acomodación ofrece únicamente `SENCILLA` y `DOBLE`.
-  - Al cambiar de `ESTANDAR` a `JUNIOR`, limpia la acomodación seleccionada y ofrece únicamente `TRIPLE` y `CUADRUPLE`.
+  - Al elegir `ESTANDAR`, ofrece únicamente `SENCILLA` y `DOBLE`.
+  - Al cambiar de `ESTANDAR` a `JUNIOR`, limpia la acomodación y ofrece únicamente `TRIPLE` y `CUADRUPLE`.
   - Al elegir `SUITE`, ofrece `SENCILLA`, `DOBLE` y `TRIPLE`.
   - Bloquea envío si la cantidad supera el cupo restante o si `available_rooms === 0`.
 
-### 3.3 Pruebas End-to-End en Navegador (`cypress/e2e/*.cy.ts`) — **Cypress**
-Pruebas completas en navegador real (Chrome y Firefox) validando viewports de portátiles **13"** (`1280×720`, `1366×768`) y **15"** (`1440×900`, `1920×1080`):
-- **`app-smoke.cy.ts`:** carga inicial de la SPA, navegación principal y ausencia de scroll horizontal en 13" y 15".
-- **`hotels-crud.cy.ts`:** flujo completo de creación, búsqueda, edición, bloqueo por NIT/nombre duplicado y eliminación con confirmación.
+### 3.3 Pruebas End-to-End en Navegador (`cypress/e2e/*.cy.ts`) — **4 suites Cypress PASS**
+Pruebas completas en navegador real validando **5 resoluciones**: móvil (`390×844`), tablet (`768×1024`), portátil 13" (`1280×720`, `1366×768`) y portátil 15" (`1440×900`):
+- **`app-smoke.cy.ts`:** auditoría responsive de `/login`, `/` y `/hotels/1` comprobando `scrollWidth <= clientWidth` en las 5 resoluciones.
+- **`auth-login.cy.ts`:** protección de rutas privadas, redirección a `/login` ante `401`, inicio de sesión con Bearer Token y cierre de sesión.
+- **`hotels-crud.cy.ts`:** flujo completo de creación, bloqueo por error `422` (NIT duplicado) y eliminación con diálogo de confirmación.
 - **`hotel-rooms.cy.ts`:** flujo oficial `DECAMERON CARTAGENA` (42 habitaciones), filtrado dinámico de acomodaciones según tipo (`ESTANDAR`, `JUNIOR`, `SUITE`), bloqueo al superar el tope máximo y edición/eliminación de asignaciones.
 
 ### Comandos de Ejecución Frontend
